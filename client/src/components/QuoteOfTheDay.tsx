@@ -73,6 +73,29 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
     handleShareMutation.mutate();
   };
   
+  const handleRefreshQuote = async () => {
+    if (isRefreshing) return;
+    
+    setIsRefreshing(true);
+    try {
+      // Invalidate the query to fetch a new quote
+      await client.invalidateQueries({ queryKey: ["/api/quotes/daily"] });
+      
+      toast({
+        title: "Quote Refreshed",
+        description: "Enjoy your new quote of the day!",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: `Failed to refresh quote: ${error}`,
+        variant: "destructive",
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -100,39 +123,82 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
         </motion.span>
       </div>
       <motion.blockquote 
-        className="mb-4"
+        className="mb-4 overflow-hidden"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4, duration: 0.5 }}
       >
         <AnimatePresence mode="wait">
-          <motion.p 
+          <motion.div
             key={quote.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4 }}
-            className="text-lg font-quote italic text-gray-800 dark:text-gray-200"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ 
+              type: "spring", 
+              stiffness: 300, 
+              damping: 30, 
+              duration: 0.5 
+            }}
           >
-            "{quote.text}"
-          </motion.p>
+            <motion.p 
+              className="text-lg font-quote italic text-gray-800 dark:text-gray-200"
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              "{quote.text}"
+            </motion.p>
+            
+            <motion.div 
+              initial={{ width: 0 }}
+              animate={{ width: "100%" }}
+              transition={{ delay: 0.5, duration: 0.8 }}
+              className="h-[1px] bg-gradient-to-r from-transparent via-primary/50 to-transparent mt-4"
+            />
+          </motion.div>
         </AnimatePresence>
       </motion.blockquote>
       <div className="flex justify-between items-center">
-        <motion.cite 
-          initial={{ opacity: 0, x: -5 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.6, duration: 0.3 }}
-          className="text-sm font-medium text-gray-600 dark:text-gray-400"
-        >
-          {quote.author}
-        </motion.cite>
+        <AnimatePresence mode="wait">
+          <motion.cite 
+            key={quote.id}
+            initial={{ opacity: 0, x: -5 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 5 }}
+            transition={{ delay: 0.6, duration: 0.3 }}
+            className="text-sm font-medium text-gray-600 dark:text-gray-400"
+          >
+            {quote.author}
+          </motion.cite>
+        </AnimatePresence>
         <motion.div 
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.7, duration: 0.3 }}
           className="flex space-x-1"
         >
+          <motion.button 
+            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            onClick={handleRefreshQuote}
+            disabled={isRefreshing}
+            whileTap={{ scale: 0.9 }}
+            whileHover={{ 
+              scale: 1.1,
+              transition: { duration: 0.2 }
+            }}
+          >
+            <motion.div
+              animate={isRefreshing ? { rotate: 360 } : { rotate: 0 }}
+              transition={isRefreshing ? { 
+                repeat: Infinity, 
+                duration: 1,
+                ease: "linear" 
+              } : { duration: 0.2 }}
+            >
+              <RefreshCw className="h-5 w-5 text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-secondary" />
+            </motion.div>
+          </motion.button>
           <motion.button 
             className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             onClick={handleToggleFavorite}
