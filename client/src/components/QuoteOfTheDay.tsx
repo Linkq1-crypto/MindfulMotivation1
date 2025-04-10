@@ -1,10 +1,12 @@
 import { Quote } from "@shared/schema";
-import { Heart, Share2 } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { Heart, Share2, RefreshCw } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useFavorites } from "@/hooks/useFavorites";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 
 interface QuoteOfTheDayProps {
   quote: Quote;
@@ -13,6 +15,8 @@ interface QuoteOfTheDayProps {
 function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   const { toast } = useToast();
   const { isFavorite, toggleFavorite } = useFavorites("quotes", quote.id);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const client = useQueryClient();
   
   const toggleFavoriteMutation = useMutation({
     mutationFn: async (isFavorite: boolean) => {
@@ -70,44 +74,94 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   };
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 transition-all hover:shadow-lg">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 transition-all hover:shadow-lg"
+      whileHover={{ y: -5 }}
+    >
       <div className="flex justify-between mb-4">
-        <span className="text-xs font-medium text-primary dark:text-secondary px-2 py-1 bg-accent dark:bg-opacity-20 rounded-full">
+        <motion.span 
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.2, duration: 0.3 }}
+          className="text-xs font-medium text-primary dark:text-secondary px-2 py-1 bg-accent dark:bg-opacity-20 rounded-full"
+        >
           {quote.category}
-        </span>
-        <span className="text-xs text-gray-500 dark:text-gray-400">
+        </motion.span>
+        <motion.span 
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.2, duration: 0.3 }}
+          className="text-xs text-gray-500 dark:text-gray-400"
+        >
           {format(new Date(), "MMMM d, yyyy")}
-        </span>
+        </motion.span>
       </div>
-      <blockquote className="mb-4">
-        <p className="text-lg font-quote italic text-gray-800 dark:text-gray-200">
-          "{quote.text}"
-        </p>
-      </blockquote>
+      <motion.blockquote 
+        className="mb-4"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
+      >
+        <AnimatePresence mode="wait">
+          <motion.p 
+            key={quote.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.4 }}
+            className="text-lg font-quote italic text-gray-800 dark:text-gray-200"
+          >
+            "{quote.text}"
+          </motion.p>
+        </AnimatePresence>
+      </motion.blockquote>
       <div className="flex justify-between items-center">
-        <cite className="text-sm font-medium text-gray-600 dark:text-gray-400">
+        <motion.cite 
+          initial={{ opacity: 0, x: -5 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.6, duration: 0.3 }}
+          className="text-sm font-medium text-gray-600 dark:text-gray-400"
+        >
           {quote.author}
-        </cite>
-        <div className="flex space-x-1">
-          <button 
+        </motion.cite>
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.7, duration: 0.3 }}
+          className="flex space-x-1"
+        >
+          <motion.button 
             className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             onClick={handleToggleFavorite}
             disabled={toggleFavoriteMutation.isPending}
+            whileTap={{ scale: 0.9 }}
+            whileHover={{ 
+              scale: 1.1,
+              transition: { duration: 0.2 }
+            }}
           >
             <Heart 
               className={`h-5 w-5 ${isFavorite ? 'text-primary dark:text-secondary fill-current' : 'text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-secondary'}`} 
             />
-          </button>
-          <button 
+          </motion.button>
+          <motion.button 
             className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             onClick={handleShare}
             disabled={handleShareMutation.isPending}
+            whileTap={{ scale: 0.9 }}
+            whileHover={{ 
+              scale: 1.1,
+              transition: { duration: 0.2 }
+            }}
           >
             <Share2 className="h-5 w-5 text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-secondary" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
