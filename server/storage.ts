@@ -4,12 +4,15 @@ import {
   userPreferences as userPreferencesSchema,
   quotesFavorites as quotesFavoritesSchema,
   audiosFavorites as audiosFavoritesSchema,
+  dailyGoals as dailyGoalsSchema,
   type Quote, 
   type InsertQuote,
   type Audio,
   type InsertAudio,
   type UserPreferences,
-  type InsertUserPreferences
+  type InsertUserPreferences,
+  type DailyGoal,
+  type InsertDailyGoal
 } from "@shared/schema";
 
 // Mock audio URLs (in a real app, these would be actual file URLs)
@@ -33,6 +36,14 @@ export interface IStorage {
   addAudioToFavorites(audioId: number): Promise<Audio>;
   removeAudioFromFavorites(audioId: number): Promise<void>;
   
+  // Daily Goals
+  getDailyGoal(date: Date): Promise<DailyGoal | null>;
+  getDailyGoals(startDate: Date, endDate: Date): Promise<DailyGoal[]>;
+  createDailyGoal(goal: InsertDailyGoal): Promise<DailyGoal>;
+  updateDailyGoal(id: number, goal: Partial<DailyGoal>): Promise<DailyGoal>;
+  deleteDailyGoal(id: number): Promise<void>;
+  completeDailyGoal(id: number): Promise<DailyGoal>;
+  
   // User preferences
   getUserPreferences(): Promise<UserPreferences>;
   updateUserPreferences(preferences: Partial<UserPreferences>): Promise<UserPreferences>;
@@ -42,21 +53,25 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private quotes: Map<number, Quote>;
   private audios: Map<number, Audio>;
+  private dailyGoals: Map<number, DailyGoal>;
   private userPreferences: UserPreferences;
   private favoriteQuotes: Set<number>;
   private favoriteAudios: Set<number>;
   private quoteShareCounts: Map<number, number>;
   private currentQuoteId: number;
   private currentAudioId: number;
+  private currentGoalId: number;
   
   constructor() {
     this.quotes = new Map();
     this.audios = new Map();
+    this.dailyGoals = new Map();
     this.favoriteQuotes = new Set();
     this.favoriteAudios = new Set();
     this.quoteShareCounts = new Map();
     this.currentQuoteId = 1;
     this.currentAudioId = 1;
+    this.currentGoalId = 1;
     
     // Mock user preferences
     this.userPreferences = {
@@ -304,6 +319,91 @@ export class MemStorage implements IStorage {
   
   async removeAudioFromFavorites(audioId: number): Promise<void> {
     this.favoriteAudios.delete(audioId);
+  }
+  
+  // === DAILY GOALS METHODS ===
+  
+  // Format date to string (YYYY-MM-DD) for easier date comparison
+  private formatDateToString(date: Date): string {
+    return date.toISOString().split('T')[0];
+  }
+  
+  // Helper to check if two dates are the same day
+  private isSameDay(date1: Date, date2: Date): boolean {
+    return this.formatDateToString(date1) === this.formatDateToString(date2);
+  }
+  
+  async getDailyGoal(date: Date): Promise<DailyGoal | null> {
+    const formattedDate = this.formatDateToString(date);
+    const goals = Array.from(this.dailyGoals.values());
+    const matchingGoal = goals.find(goal => 
+      this.formatDateToString(goal.goalDate) === formattedDate
+    );
+    
+    return matchingGoal || null;
+  }
+  
+  async getDailyGoals(startDate: Date, endDate: Date): Promise<DailyGoal[]> {
+    const startFormatted = this.formatDateToString(startDate);
+    const endFormatted = this.formatDateToString(endDate);
+    
+    return Array.from(this.dailyGoals.values()).filter(goal => {
+      const goalFormatted = this.formatDateToString(goal.goalDate);
+      return goalFormatted >= startFormatted && goalFormatted <= endFormatted;
+    });
+  }
+  
+  async createDailyGoal(goal: InsertDailyGoal): Promise<DailyGoal> {
+    const id = this.currentGoalId++;
+    const newGoal: DailyGoal = {
+      ...goal,
+      id,
+      isCompleted: false,
+      createdAt: new Date(),
+      completedAt: null
+    };
+    
+    this.dailyGoals.set(id, newGoal);
+    return newGoal;
+  }
+  
+  async updateDailyGoal(id: number, updates: Partial<DailyGoal>): Promise<DailyGoal> {
+    const goal = this.dailyGoals.get(id);
+    if (!goal) {
+      throw new Error(`Goal with ID ${id} not found`);
+    }
+    
+    const updatedGoal: DailyGoal = {
+      ...goal,
+      ...updates
+    };
+    
+    this.dailyGoals.set(id, updatedGoal);
+    return updatedGoal;
+  }
+  
+  async deleteDailyGoal(id: number): Promise<void> {
+    if (!this.dailyGoals.has(id)) {
+      throw new Error(`Goal with ID ${id} not found`);
+    }
+    
+    this.dailyGoals.delete(id);
+  }
+  
+  async completeDailyGoal(id: number): Promise<DailyGoal> {
+    const goal = this.dailyGoals.get(id);
+    if (!goal) {
+      throw new Error(`Goal with ID ${id} not found`);
+    }
+    
+    const completedGoal: DailyGoal = {
+      ...goal,
+      isCompleted: true,
+      completedAt: new Date()
+    };
+    
+    this.dailyGoals.set(id, completedGoal);
+    return completedGoal;
   }
   
   // === USER PREFERENCES METHODS ===

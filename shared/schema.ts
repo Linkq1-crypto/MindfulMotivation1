@@ -1,6 +1,23 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Daily Goals schema
+export const dailyGoals = pgTable("daily_goals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  goalDate: date("goal_date").notNull(),
+  goalText: text("goal_text").notNull(),
+  isCompleted: boolean("is_completed").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const insertDailyGoalSchema = createInsertSchema(dailyGoals).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
 
 // Quote schema
 export const quotes = pgTable("quotes", {
@@ -72,3 +89,6 @@ export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
 
 export type QuoteFavorite = typeof quotesFavorites.$inferSelect;
 export type AudioFavorite = typeof audiosFavorites.$inferSelect;
+
+export type DailyGoal = typeof dailyGoals.$inferSelect;
+export type InsertDailyGoal = z.infer<typeof insertDailyGoalSchema>;
