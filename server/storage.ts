@@ -123,6 +123,12 @@ export class MemStorage implements IStorage {
         author: "George Addair",
         category: "Fear",
         isPopular: false
+      },
+      {
+        text: "Set yourself a small goal every day and pursue it with consistency: this is how a new talent is born, forged by perseverance.",
+        author: "MotivaMe User",
+        category: "Goals",
+        isPopular: true
       }
     ];
     

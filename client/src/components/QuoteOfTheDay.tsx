@@ -6,24 +6,30 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useFavorites } from "@/hooks/useFavorites";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface QuoteOfTheDayProps {
   quote: Quote;
 }
 
-function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
+function QuoteOfTheDay({ quote: initialQuote }: QuoteOfTheDayProps) {
+  const [currentQuote, setCurrentQuote] = useState<Quote>(initialQuote);
   const { toast } = useToast();
-  const { isFavorite, toggleFavorite } = useFavorites("quotes", quote.id);
+  const { isFavorite, toggleFavorite } = useFavorites("quotes", currentQuote.id);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const client = useQueryClient();
+  
+  // Update current quote when initial quote changes from parent
+  useEffect(() => {
+    setCurrentQuote(initialQuote);
+  }, [initialQuote]);
   
   const toggleFavoriteMutation = useMutation({
     mutationFn: async (isFavorite: boolean) => {
       if (isFavorite) {
-        await apiRequest("DELETE", `/api/favorites/quotes/${quote.id}`);
+        await apiRequest("DELETE", `/api/favorites/quotes/${currentQuote.id}`);
       } else {
-        await apiRequest("POST", "/api/favorites/quotes", { quoteId: quote.id });
+        await apiRequest("POST", "/api/favorites/quotes", { quoteId: currentQuote.id });
       }
     },
     onSuccess: () => {
@@ -41,7 +47,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   
   const handleShareMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", `/api/quotes/${quote.id}/share`, {});
+      await apiRequest("POST", `/api/quotes/${currentQuote.id}/share`, {});
     },
     onSuccess: () => {
       toast({
@@ -64,7 +70,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   
   const handleShare = () => {
     // Copy quote to clipboard
-    const quoteText = `"${quote.text}" - ${quote.author}`;
+    const quoteText = `"${currentQuote.text}" - ${currentQuote.author}`;
     navigator.clipboard.writeText(quoteText).catch(err => {
       console.error("Could not copy text: ", err);
     });
@@ -77,7 +83,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
     mutationFn: async () => {
       console.log("Refreshing quote...");
       try {
-        const result = await apiRequest("POST", "/api/quotes/refresh");
+        const result = await apiRequest<Quote>("POST", "/api/quotes/refresh");
         console.log("Refresh result:", result);
         return result;
       } catch (error) {
@@ -89,6 +95,9 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
       console.log("Refresh success, new quote:", newQuote);
       // Update the cache with the new quote
       client.setQueryData(["/api/quotes/daily"], newQuote);
+      
+      // Update local state to trigger animations
+      setCurrentQuote(newQuote);
       
       toast({
         title: "Quote Refreshed",
@@ -135,7 +144,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
           transition={{ delay: 0.2, duration: 0.3 }}
           className="text-xs font-medium text-primary dark:text-secondary px-2 py-1 bg-accent dark:bg-opacity-20 rounded-full"
         >
-          {quote.category}
+          {currentQuote.category}
         </motion.span>
         <motion.span 
           initial={{ opacity: 0, x: 10 }}
@@ -154,7 +163,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={quote.id}
+            key={currentQuote.id}
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
@@ -171,7 +180,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
               animate={{ scale: 1 }}
               transition={{ duration: 0.3 }}
             >
-              "{quote.text}"
+              "{currentQuote.text}"
             </motion.p>
             
             <motion.div 
@@ -186,14 +195,14 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
       <div className="flex justify-between items-center">
         <AnimatePresence mode="wait">
           <motion.cite 
-            key={quote.id}
+            key={currentQuote.id}
             initial={{ opacity: 0, x: -5 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 5 }}
             transition={{ delay: 0.6, duration: 0.3 }}
             className="text-sm font-medium text-gray-600 dark:text-gray-400"
           >
-            {quote.author}
+            {currentQuote.author}
           </motion.cite>
         </AnimatePresence>
         <motion.div 
