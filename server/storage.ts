@@ -361,8 +361,12 @@ export class MemStorage implements IStorage {
   
   async createDailyGoal(goal: InsertDailyGoal): Promise<DailyGoal> {
     const id = this.currentGoalId++;
+    // Convert Date to string format for storage
+    const formattedDate = this.formatDateToString(goal.goalDate);
+    
     const newGoal: DailyGoal = {
       ...goal,
+      goalDate: formattedDate, // Store as string in the expected format
       id,
       isCompleted: false,
       createdAt: new Date(),
@@ -379,9 +383,15 @@ export class MemStorage implements IStorage {
       throw new Error(`Goal with ID ${id} not found`);
     }
     
+    // If goalDate is a Date object, convert it to string
+    let formattedUpdates = { ...updates };
+    if (updates.goalDate && updates.goalDate instanceof Date) {
+      formattedUpdates.goalDate = this.formatDateToString(updates.goalDate as Date);
+    }
+    
     const updatedGoal: DailyGoal = {
       ...goal,
-      ...updates
+      ...formattedUpdates
     };
     
     this.dailyGoals.set(id, updatedGoal);
