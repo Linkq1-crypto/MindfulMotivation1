@@ -17,6 +17,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Refresh quote of the day (force a new random quote)
+  app.post("/api/quotes/refresh", async (_req, res) => {
+    try {
+      const quote = await storage.getDailyQuote();
+      res.json(quote);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to refresh daily quote" });
+    }
+  });
+  
   // Get popular quotes
   app.get("/api/quotes/popular", async (_req, res) => {
     try {

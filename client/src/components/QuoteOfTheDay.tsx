@@ -73,27 +73,37 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
     handleShareMutation.mutate();
   };
   
-  const handleRefreshQuote = async () => {
-    if (isRefreshing) return;
-    
-    setIsRefreshing(true);
-    try {
-      // Invalidate the query to fetch a new quote
-      await client.invalidateQueries({ queryKey: ["/api/quotes/daily"] });
+  const refreshQuoteMutation = useMutation({
+    mutationFn: async () => {
+      const result = await apiRequest("POST", "/api/quotes/refresh");
+      return result as Quote;
+    },
+    onSuccess: (newQuote) => {
+      // Update the cache with the new quote
+      client.setQueryData(["/api/quotes/daily"], newQuote);
       
       toast({
         title: "Quote Refreshed",
         description: "Enjoy your new quote of the day!",
       });
-    } catch (error) {
+    },
+    onError: (error) => {
       toast({
         title: "Error",
         description: `Failed to refresh quote: ${error}`,
         variant: "destructive",
       });
-    } finally {
+    },
+    onSettled: () => {
       setIsRefreshing(false);
     }
+  });
+  
+  const handleRefreshQuote = () => {
+    if (isRefreshing) return;
+    
+    setIsRefreshing(true);
+    refreshQuoteMutation.mutate();
   };
   
   return (

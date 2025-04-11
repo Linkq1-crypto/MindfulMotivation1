@@ -185,7 +185,12 @@ export class MemStorage implements IStorage {
   
   private addQuote(insertQuote: InsertQuote): Quote {
     const id = this.currentQuoteId++;
-    const quote: Quote = { ...insertQuote, id };
+    // Ensure isPopular is set (defaulting to false if not specified)
+    const quote: Quote = { 
+      ...insertQuote, 
+      id, 
+      isPopular: insertQuote.isPopular === undefined ? false : insertQuote.isPopular 
+    };
     this.quotes.set(id, quote);
     this.quoteShareCounts.set(id, 0);
     return quote;
@@ -193,17 +198,41 @@ export class MemStorage implements IStorage {
   
   private addAudio(insertAudio: InsertAudio): Audio {
     const id = this.currentAudioId++;
-    const audio: Audio = { ...insertAudio, id };
+    // Ensure isPopular is set (defaulting to false if not specified)
+    const audio: Audio = { 
+      ...insertAudio, 
+      id, 
+      isPopular: insertAudio.isPopular === undefined ? false : insertAudio.isPopular 
+    };
     this.audios.set(id, audio);
     return audio;
   }
   
   // === QUOTES METHODS ===
   
+  // We'll track which quotes have been shown as "daily" to avoid repetition
+  private dailyQuotesHistory: Set<number> = new Set();
+  
   async getDailyQuote(): Promise<Quote> {
-    // In a real app, this would select a random quote each day
-    // For now, we'll just use the first quote as the daily one
-    return this.quotes.get(1) || Array.from(this.quotes.values())[0];
+    // Get all available quotes that haven't been shown recently
+    const allQuotes = Array.from(this.quotes.values());
+    const availableQuotes = this.dailyQuotesHistory.size >= allQuotes.length 
+      ? allQuotes // If all quotes have been shown, reset the history
+      : allQuotes.filter(q => !this.dailyQuotesHistory.has(q.id));
+    
+    // Get a random quote from the available ones
+    const randomIndex = Math.floor(Math.random() * availableQuotes.length);
+    const selectedQuote = availableQuotes[randomIndex] || allQuotes[0];
+    
+    // Track this quote as "shown"
+    this.dailyQuotesHistory.add(selectedQuote.id);
+    
+    // If we've shown all quotes, reset the history
+    if (this.dailyQuotesHistory.size >= allQuotes.length) {
+      this.dailyQuotesHistory.clear();
+    }
+    
+    return selectedQuote;
   }
   
   async getPopularQuotes(): Promise<Quote[]> {
