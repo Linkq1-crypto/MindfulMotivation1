@@ -1,4 +1,4 @@
-import { Home, Headphones, Heart, User } from "lucide-react";
+import { Home, Headphones, Heart, User, CalendarCheck } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 function Navigation() {
@@ -27,6 +27,13 @@ function Navigation() {
           <div className={`flex flex-col items-center p-2 cursor-pointer ${isActive('/favorites') ? 'text-primary dark:text-secondary' : 'text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-secondary'}`}>
             <Heart className="h-6 w-6" />
             <span className="text-xs mt-1">Favorites</span>
+          </div>
+        </Link>
+        
+        <Link href="/goals">
+          <div className={`flex flex-col items-center p-2 cursor-pointer ${isActive('/goals') ? 'text-primary dark:text-secondary' : 'text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-secondary'}`}>
+            <CalendarCheck className="h-6 w-6" />
+            <span className="text-xs mt-1">Obiettivi</span>
           </div>
         </Link>
         

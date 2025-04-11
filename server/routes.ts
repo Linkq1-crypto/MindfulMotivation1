@@ -159,5 +159,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // === DAILY GOALS API ROUTES ===
+  
+  // Get daily goal for specific date
+  app.get("/api/goals/daily", async (req, res) => {
+    try {
+      // Get date from query parameter or use today
+      const dateParam = req.query.date as string;
+      const date = dateParam ? new Date(dateParam) : new Date();
+      
+      const goal = await storage.getDailyGoal(date);
+      res.json(goal);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch daily goal" });
+    }
+  });
+  
+  // Get goals for date range
+  app.get("/api/goals", async (req, res) => {
+    try {
+      // Get date range from query parameters or use current month
+      const startParam = req.query.start as string;
+      const endParam = req.query.end as string;
+      
+      const today = new Date();
+      const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      
+      const startDate = startParam ? new Date(startParam) : startOfMonth;
+      const endDate = endParam ? new Date(endParam) : endOfMonth;
+      
+      const goals = await storage.getDailyGoals(startDate, endDate);
+      res.json(goals);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch goals" });
+    }
+  });
+  
+  // Create a new daily goal
+  app.post("/api/goals", async (req, res) => {
+    try {
+      const { userId, goalDate, goalText } = req.body;
+      
+      // Validate required fields
+      if (!userId || !goalDate || !goalText) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      // Create the goal
+      const dateObj = new Date(goalDate);
+      // Convert goalDate to a string in the format yyyy-MM-dd
+      const newGoal = await storage.createDailyGoal({
+        userId,
+        goalDate: dateObj,
+        goalText,
+        isCompleted: false
+      });
+      
+      res.status(201).json(newGoal);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create goal" });
+    }
+  });
+  
+  // Update a goal
+  app.put("/api/goals/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      
+      // Convert date string to Date object if present
+      if (updates.goalDate && typeof updates.goalDate === 'string') {
+        updates.goalDate = new Date(updates.goalDate);
+      }
+      
+      const updatedGoal = await storage.updateDailyGoal(id, updates);
+      res.json(updatedGoal);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update goal" });
+    }
+  });
+  
+  // Delete a goal
+  app.delete("/api/goals/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteDailyGoal(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete goal" });
+    }
+  });
+  
+  // Mark a goal as complete
+  app.post("/api/goals/:id/complete", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const completedGoal = await storage.completeDailyGoal(id);
+      res.json(completedGoal);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark goal as complete" });
+    }
+  });
+
   return httpServer;
 }

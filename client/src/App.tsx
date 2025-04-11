@@ -5,6 +5,7 @@ import Home from "@/pages/Home";
 import Audio from "@/pages/Audio";
 import Favorites from "@/pages/Favorites";
 import Profile from "@/pages/Profile";
+import GoalJournal from "@/pages/GoalJournal";
 import Header from "@/components/Header";
 import Navigation from "@/components/Navigation";
 
@@ -18,6 +19,7 @@ function App() {
           <Route path="/audio" component={Audio} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/profile" component={Profile} />
+          <Route path="/goals" component={GoalJournal} />
           <Route component={NotFound} />
         </Switch>
       </main>
