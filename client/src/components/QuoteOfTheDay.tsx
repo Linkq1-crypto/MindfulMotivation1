@@ -75,9 +75,18 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   
   const refreshQuoteMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/quotes/refresh");
+      console.log("Refreshing quote...");
+      try {
+        const result = await apiRequest("POST", "/api/quotes/refresh");
+        console.log("Refresh result:", result);
+        return result;
+      } catch (error) {
+        console.error("Refresh error:", error);
+        throw error;
+      }
     },
     onSuccess: (newQuote) => {
+      console.log("Refresh success, new quote:", newQuote);
       // Update the cache with the new quote
       client.setQueryData(["/api/quotes/daily"], newQuote);
       
@@ -87,6 +96,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
       });
     },
     onError: (error) => {
+      console.error("Refresh onError handler:", error);
       toast({
         title: "Error",
         description: `Failed to refresh quote: ${error}`,
@@ -94,12 +104,17 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
       });
     },
     onSettled: () => {
+      console.log("Refresh settled");
       setIsRefreshing(false);
     }
   });
   
   const handleRefreshQuote = () => {
-    if (isRefreshing) return;
+    console.log("Refresh button clicked");
+    if (isRefreshing) {
+      console.log("Already refreshing, ignoring click");
+      return;
+    }
     
     setIsRefreshing(true);
     refreshQuoteMutation.mutate();
