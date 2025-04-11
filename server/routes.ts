@@ -208,7 +208,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create the goal
       const dateObj = new Date(goalDate);
-      // Convert goalDate to a string in the format yyyy-MM-dd
       const newGoal = await storage.createDailyGoal({
         userId,
         goalDate: dateObj,
@@ -218,6 +217,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(newGoal);
     } catch (error) {
+      console.error("Error creating goal:", error);
       res.status(500).json({ message: "Failed to create goal" });
     }
   });

@@ -13,7 +13,10 @@ export const dailyGoals = pgTable("daily_goals", {
   completedAt: timestamp("completed_at"),
 });
 
-export const insertDailyGoalSchema = createInsertSchema(dailyGoals).omit({
+// Customize the schema for inserting goals to handle date properly
+export const insertDailyGoalSchema = createInsertSchema(dailyGoals, {
+  goalDate: z.date(),
+}).omit({
   id: true,
   createdAt: true,
   completedAt: true,

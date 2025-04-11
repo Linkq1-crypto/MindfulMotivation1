@@ -337,9 +337,9 @@ export class MemStorage implements IStorage {
     const formattedDate = this.formatDateToString(date);
     const goals = Array.from(this.dailyGoals.values());
     const matchingGoal = goals.find(goal => {
-      const goalDate = goal.goalDate instanceof Date 
-        ? goal.goalDate 
-        : new Date(goal.goalDate);
+      const goalDate = typeof goal.goalDate === 'string'
+        ? new Date(goal.goalDate)
+        : goal.goalDate;
       return this.formatDateToString(goalDate) === formattedDate;
     });
     
@@ -351,9 +351,9 @@ export class MemStorage implements IStorage {
     const endFormatted = this.formatDateToString(endDate);
     
     return Array.from(this.dailyGoals.values()).filter(goal => {
-      const goalDate = goal.goalDate instanceof Date 
-        ? goal.goalDate 
-        : new Date(goal.goalDate);
+      const goalDate = typeof goal.goalDate === 'string'
+        ? new Date(goal.goalDate)
+        : goal.goalDate;
       const goalFormatted = this.formatDateToString(goalDate);
       return goalFormatted >= startFormatted && goalFormatted <= endFormatted;
     });
