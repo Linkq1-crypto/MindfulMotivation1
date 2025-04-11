@@ -75,8 +75,7 @@ function QuoteOfTheDay({ quote }: QuoteOfTheDayProps) {
   
   const refreshQuoteMutation = useMutation({
     mutationFn: async () => {
-      const result = await apiRequest("POST", "/api/quotes/refresh");
-      return result as Quote;
+      return await apiRequest("POST", "/api/quotes/refresh");
     },
     onSuccess: (newQuote) => {
       // Update the cache with the new quote
