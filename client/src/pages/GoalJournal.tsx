@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import { it } from "date-fns/locale";
 import { motion } from "framer-motion";
-import { Calendar as CalendarIcon, CheckCircle2, Edit, Trash2, Plus, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, CheckCircle2, Trash2, Plus, Loader2 } from "lucide-react";
 
 import { type DailyGoal } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -214,7 +214,7 @@ function GoalJournal() {
                 </div>
                 <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button disabled={dailyGoal !== null} className="flex items-center gap-2">
+                    <Button disabled={Boolean(dailyGoal)} className="flex items-center gap-2">
                       <Plus size={16} />
                       <span>Aggiungi</span>
                     </Button>
@@ -289,9 +289,9 @@ function GoalJournal() {
                         </Button>
                       </div>
                     </div>
-                    {dailyGoal.isCompleted && (
+                    {dailyGoal.isCompleted && dailyGoal.completedAt && (
                       <div className="mt-2 text-sm text-gray-500">
-                        Completato il {format(new Date(dailyGoal.completedAt!), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
+                        Completato il {format(new Date(dailyGoal.completedAt), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
                       </div>
                     )}
                   </motion.div>
@@ -350,7 +350,7 @@ function GoalJournal() {
                         {goal.goalText}
                       </div>
                       <div className="text-sm text-gray-500 mt-1">
-                        {format(new Date(goal.goalDate), "d MMMM yyyy", { locale: it })}
+                        {format(parseISO(String(goal.goalDate)), "d MMMM yyyy", { locale: it })}
                       </div>
                     </div>
                     <div className="flex space-x-2">
