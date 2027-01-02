@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Switch } from "@/components/ui/switch";
@@ -13,21 +13,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Bell, User, Download } from "lucide-react";
+import { Settings, Bell, Download } from "lucide-react";
+import { UserPreferences } from "@shared/schema";
+import { saveToLocalStorage } from "@/lib/utils";
 
 function Profile() {
   const { toast } = useToast();
-  
-  const { data: userPreferences, isLoading } = useQuery({
+
+  const { data: userPreferences, isLoading } = useQuery<UserPreferences>({
     queryKey: ["/api/user/preferences"],
   });
-  
-  const [notificationTime, setNotificationTime] = useState(
-    userPreferences?.notificationTime || "09:00"
-  );
-  
+
+  const [notificationTime, setNotificationTime] = useState("09:00");
+
+  useEffect(() => {
+    if (userPreferences?.notificationTime) {
+      setNotificationTime(userPreferences.notificationTime);
+    }
+  }, [userPreferences?.notificationTime]);
+
   const updatePreferencesMutation = useMutation({
-    mutationFn: async (preferences: any) => {
+    mutationFn: async (preferences: Partial<UserPreferences>) => {
       await apiRequest("POST", "/api/user/preferences", preferences);
     },
     onSuccess: () => {
@@ -45,12 +51,13 @@ function Profile() {
       });
     },
   });
-  
+
   const syncOfflineDataMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/sync", {});
+      return await apiRequest<{ success: boolean; data: unknown }>("POST", "/api/sync", {});
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      saveToLocalStorage("motivame-offline-cache", result.data);
       toast({
         title: "Success",
         description: "Your data has been synchronized successfully.",
@@ -64,24 +71,24 @@ function Profile() {
       });
     },
   });
-  
+
   const handleToggleChange = (id: string, checked: boolean) => {
     updatePreferencesMutation.mutate({
       [id]: checked,
     });
   };
-  
+
   const handleTimeSelect = (time: string) => {
     setNotificationTime(time);
     updatePreferencesMutation.mutate({
       notificationTime: time,
     });
   };
-  
+
   const handleSyncData = () => {
     syncOfflineDataMutation.mutate();
   };
-  
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-10">
@@ -89,11 +96,11 @@ function Profile() {
       </div>
     );
   }
-  
+
   return (
     <div>
       <h1 className="text-2xl font-heading font-semibold mb-6">Your Profile</h1>
-      
+
       <div className="space-y-6">
         <Card>
           <CardHeader className="pb-2">
@@ -114,7 +121,7 @@ function Profile() {
                   onCheckedChange={(checked) => handleToggleChange("dailyQuotes", checked)}
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="notification-time" className="flex-1">
                   Notification time
@@ -139,7 +146,7 @@ function Profile() {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center">
@@ -159,7 +166,7 @@ function Profile() {
                   onCheckedChange={(checked) => handleToggleChange("offlineAccess", checked)}
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="auto-play" className="flex-1">
                   Auto-play audio
@@ -173,7 +180,7 @@ function Profile() {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center">
@@ -186,7 +193,7 @@ function Profile() {
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Sync your favorite quotes and audio tracks for offline access.
               </p>
-              <Button 
+              <Button
                 onClick={handleSyncData}
                 disabled={syncOfflineDataMutation.isPending}
                 className="w-full"
