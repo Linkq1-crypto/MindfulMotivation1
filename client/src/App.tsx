@@ -251,7 +251,7 @@ function Auth({
               required
               minLength={3}
               maxLength={30}
-              pattern="[a-zA-Z0-9_.-]+"
+              pattern="[a-zA-Z0-9_.\-]+"
               autoComplete="username"
               placeholder="il_tuo_nome"
             />
@@ -694,7 +694,10 @@ export default function App() {
     ),
     [quoteIndex, setQuoteIndex] = useState(0),
     [deletePassword, setDeletePassword] = useState(""),
-    [confirmDelete, setConfirmDelete] = useState(false);
+    [confirmDelete, setConfirmDelete] = useState(false),
+    [dataReady, setDataReady] = useState(false),
+    [dataError, setDataError] = useState(""),
+    [dataEpoch, setDataEpoch] = useState(0);
   const reminderSent = useRef("");
   const go = (p: Page) => {
     location.hash = p;
@@ -740,18 +743,29 @@ export default function App() {
   useEffect(() => {
     let active = true;
     if (user) {
+      setDataReady(false);
+      setDataError("");
       api<Dashboard>("/dashboard")
         .then((d) => {
-          if (active) setData(d);
+          if (!active) return;
+          setData(d);
+          setDataReady(true);
         })
         .catch((e) => {
-          if (active) setError(errorText(e));
+          if (!active) return;
+          const message = errorText(e);
+          setDataError(message);
+          setError(message);
         });
-    } else setData(emptyDashboard);
+    } else {
+      setData(emptyDashboard);
+      setDataReady(false);
+      setDataError("");
+    }
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, dataEpoch]);
   useEffect(() => {
     setQuoteIndex(0);
   }, [today]);
@@ -809,6 +823,7 @@ export default function App() {
       await api("/auth/logout", "POST", {});
       setUser(null);
       setData(emptyDashboard);
+      setDataReady(false);
       go("home");
     } catch (e) {
       setError(errorText(e));
@@ -937,6 +952,28 @@ export default function App() {
       </>
     );
   }
+  if (!dataReady)
+    return (
+      <div className="loading">
+        <Logo />
+        {dataError ? (
+          <>
+            <Alert message={dataError} />
+            <Button
+              onClick={() => {
+                setError("");
+                setDataError("");
+                setDataEpoch((n) => n + 1);
+              }}
+            >
+              Riprova
+            </Button>
+          </>
+        ) : (
+          <p>Un momento per te…</p>
+        )}
+      </div>
+    );
   const exportData = async () => {
     try {
       const d = await api("/export");
@@ -961,6 +998,7 @@ export default function App() {
       setDeletePassword("");
       setUser(null);
       setData(emptyDashboard);
+      setDataReady(false);
       setConfirmDelete(false);
       go("home");
     } catch (e) {

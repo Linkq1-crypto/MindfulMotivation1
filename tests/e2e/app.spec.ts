@@ -68,6 +68,50 @@ test("anonymous breathing pause works and timer starts", async ({ page }) => {
   await page.getByRole("button", { name: "Azzera" }).click();
   await expect(page.getByText("01:00", { exact: true })).toBeVisible();
 });
+test("diary stays hidden until dashboard data loads", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Registrati" }).click();
+  await page
+    .getByLabel("Nome utente")
+    .fill("d" + randomUUID().replaceAll("-", "").slice(0, 20));
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("a secure password phrase");
+  await page.getByRole("button", { name: "Crea account" }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Oggi è un buon giorno per ricominciare.",
+    }),
+  ).toBeVisible();
+  if (info.project.name === "mobile")
+    await page.getByRole("button", { name: "Apri menu" }).click();
+  await page.getByRole("button", { name: "Diario", exact: true }).click();
+  await page
+    .getByLabel("Cosa vuoi ricordare di oggi?")
+    .fill("Riflessione da conservare");
+  await page.getByRole("button", { name: "Salva riflessione" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Riflessione salvata." }),
+  ).toBeVisible();
+
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/dashboard", async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByText("Un momento per te…")).toBeVisible();
+  await expect(page.getByLabel("Cosa vuoi ricordare di oggi?")).toHaveCount(0);
+  release();
+  await expect(page.getByLabel("Cosa vuoi ricordare di oggi?")).toHaveValue(
+    "Riflessione da conservare",
+  );
+});
 test("offline shell does not expose private API cache", async ({
   page,
   context,
