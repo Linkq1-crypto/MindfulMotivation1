@@ -1,70 +1,70 @@
-import express, { type Request, Response, NextFunction } from "express";
-import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import express from "express";
+import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Storage } from "./storage.js";
+import { createApi, apiError } from "./routes.js";
 
-const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
+export function createApp(
+  storage: Storage,
+  secureCookies = process.env.NODE_ENV === "production" &&
+    process.env.COOKIE_SECURE !== "0",
+  staticRoot?: string,
+) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'",
+    });
+    next();
   });
-
-  next();
-});
-
-(async () => {
-  const server = await registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
-  });
-
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
+  app.use(express.json({ limit: "32kb" }));
+  app.use("/api", createApi(storage, secureCookies));
+  if (staticRoot && existsSync(staticRoot)) {
+    app.use(
+      express.static(staticRoot, {
+        index: false,
+        setHeaders: (res, path) => {
+          if (path.endsWith("sw.js") || path.endsWith("index.html"))
+            res.setHeader("Cache-Control", "no-cache");
+        },
+      }),
+    );
+    app.get(/.*/, (_req, res) => {
+      res
+        .set("Cache-Control", "no-cache")
+        .sendFile(resolve(staticRoot, "index.html"));
+    });
   }
-
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
-})();
+  app.use(apiError);
+  return app;
+}
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const database = new Storage(process.env.DB_PATH ?? ".data/motivame.sqlite");
+  const app = createApp(
+    database,
+    process.env.COOKIE_SECURE !== "0" && !process.argv[1].endsWith(".ts"),
+    resolve("dist/public"),
+  );
+  const port = Number(process.env.PORT ?? 5000);
+  const server = app.listen(port, "0.0.0.0", () =>
+    console.log("MotivaMe listening on port " + port),
+  );
+  const stop = () => {
+    server.close(() => {
+      database.close();
+      process.exit(0);
+    });
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+}

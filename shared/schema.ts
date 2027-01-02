@@ -1,97 +1,84 @@
-import { pgTable, text, serial, integer, boolean, timestamp, date } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod";
-
-// Daily Goals schema
-export const dailyGoals = pgTable("daily_goals", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  goalDate: date("goal_date").notNull(),
-  goalText: text("goal_text").notNull(),
-  isCompleted: boolean("is_completed").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  completedAt: timestamp("completed_at"),
-});
-
-// Customize the schema for inserting goals to handle date properly
-export const insertDailyGoalSchema = createInsertSchema(dailyGoals, {
-  goalDate: z.date(),
-}).omit({
-  id: true,
-  createdAt: true,
-  completedAt: true,
-});
-
-// Quote schema
-export const quotes = pgTable("quotes", {
-  id: serial("id").primaryKey(),
-  text: text("text").notNull(),
-  author: text("author").notNull(),
-  category: text("category").notNull(),
-  isPopular: boolean("is_popular").default(false).notNull(),
-});
-
-export const insertQuoteSchema = createInsertSchema(quotes).omit({
-  id: true,
-});
-
-// Audio schema
-export const audios = pgTable("audios", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  fileUrl: text("file_url").notNull(),
-  duration: integer("duration").notNull(), // in seconds
-  category: text("category").notNull(),
-  isPopular: boolean("is_popular").default(false).notNull(),
-});
-
-export const insertAudioSchema = createInsertSchema(audios).omit({
-  id: true,
-});
-
-// User preferences schema
-export const userPreferences = pgTable("user_preferences", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  dailyQuotes: boolean("daily_quotes").default(true).notNull(),
-  notificationTime: text("notification_time").default("09:00").notNull(),
-  offlineAccess: boolean("offline_access").default(true).notNull(),
-  autoPlayAudio: boolean("auto_play_audio").default(false).notNull(),
-  lastUpdated: timestamp("last_updated").defaultNow().notNull(),
-});
-
-export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({
-  id: true,
-  lastUpdated: true,
-});
-
-// Favorites schemas
-export const quotesFavorites = pgTable("quotes_favorites", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  quoteId: integer("quote_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const audiosFavorites = pgTable("audios_favorites", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  audioId: integer("audio_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-// Export types
-export type Quote = typeof quotes.$inferSelect;
-export type InsertQuote = z.infer<typeof insertQuoteSchema>;
-
-export type Audio = typeof audios.$inferSelect;
-export type InsertAudio = z.infer<typeof insertAudioSchema>;
-
-export type UserPreferences = typeof userPreferences.$inferSelect;
-export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
-
-export type QuoteFavorite = typeof quotesFavorites.$inferSelect;
-export type AudioFavorite = typeof audiosFavorites.$inferSelect;
-
-export type DailyGoal = typeof dailyGoals.$inferSelect;
-export type InsertDailyGoal = z.infer<typeof insertDailyGoalSchema>;
+export type User = { id: string; username: string };
+export type Quote = { id: number; text: string; category: string };
+export type Goal = {
+  id: number;
+  date: string;
+  text: string;
+  completed: boolean;
+};
+export type JournalEntry = { date: string; mood: number; text: string };
+export type Preferences = { reminderTime: string | null };
+export type Dashboard = {
+  goals: Goal[];
+  journal: JournalEntry[];
+  favorites: number[];
+  preferences: Preferences;
+};
+export const quotes: Quote[] = [
+  {
+    id: 1,
+    text: "Non devi cambiare tutta la tua vita oggi. Ti basta scegliere il prossimo passo.",
+    category: "Presenza",
+  },
+  {
+    id: 2,
+    text: "La costanza è gentilezza verso il futuro che stai costruendo.",
+    category: "Crescita",
+  },
+  {
+    id: 3,
+    text: "Anche un giorno difficile può contenere un momento che vale la pena ricordare.",
+    category: "Resilienza",
+  },
+  {
+    id: 4,
+    text: "Non misurare il tuo valore dalla velocità con cui arrivi.",
+    category: "Equilibrio",
+  },
+  {
+    id: 5,
+    text: "Il riposo non interrompe il cammino: gli dà spazio.",
+    category: "Calma",
+  },
+  {
+    id: 6,
+    text: "Una piccola promessa mantenuta a te stesso è già un inizio.",
+    category: "Fiducia",
+  },
+  {
+    id: 7,
+    text: "Puoi essere in movimento anche quando scegli di fermarti e ascoltare.",
+    category: "Consapevolezza",
+  },
+  {
+    id: 8,
+    text: "I progressi più importanti non sono sempre quelli che si vedono.",
+    category: "Crescita",
+  },
+  {
+    id: 9,
+    text: "Non serve una giornata perfetta per fare qualcosa di buono.",
+    category: "Resilienza",
+  },
+  {
+    id: 10,
+    text: "Prenditi il tempo di distinguere ciò che desideri da ciò che gli altri si aspettano.",
+    category: "Chiarezza",
+  },
+  {
+    id: 11,
+    text: "Ricorda da dove sei partito, non soltanto dove vorresti arrivare.",
+    category: "Gratitudine",
+  },
+  {
+    id: 12,
+    text: "Ricominciare non cancella ciò che hai imparato.",
+    category: "Coraggio",
+  },
+];
+export function quoteForDate(date: string): Quote {
+  const day = Math.floor(Date.parse(date + "T00:00:00Z") / 86400000);
+  return (
+    quotes[((day % quotes.length) + quotes.length) % quotes.length] ?? quotes[0]
+  );
+}
